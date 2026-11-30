@@ -1,0 +1,21 @@
+# Temporary build and IDE files
+/[Bb]in/
+/[Oo]bj/
+/Release/
+.vs/
+*.user
+*.log
+*.cache
+*.zip
+*.ps1
+
+# Code signing certificates
+/Zertifikate/
+*.pfx
+*.p12
+*.pvk
+*.key
+
+# System files
+.DS_Store
+Thumbs.db
