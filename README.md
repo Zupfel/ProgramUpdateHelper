@@ -71,6 +71,9 @@ Detailed API progress events are not available in the same form in CLI mode. Sil
 ```text
 ProgramUpdateHelper/
 ├── Assets/
+│   ├── Design/
+│   ├── Fonts/
+│   ├── Localization/
 │   └── Icons/
 ├── Models/
 │   └── PackageUpdate.cs
@@ -145,24 +148,6 @@ Report bugs and suggestions through [GitHub Issues](https://github.com/Zupfel/Pr
 This repository currently does not contain a separate license file.
 
 The included icons may be subject to separate terms. Verify the origin and licensing of individual graphics before redistribution.
-
-
-### Vektor-Icons
-
-Alle 21 bisherigen PNG-Symbole wurden als SVG-Pfade nachgezeichnet. `SvgIcon` lädt die eingebetteten SVG-Dateien als native WPF-`DrawingImage`-Objekte ohne Rasterisierung oder zusätzliche NuGet-Abhängigkeit. Unterstützt wird das projektinterne SVG-Format (ViewBox 0 0 100 100, gefüllte Pfade mit Even-Odd-Füllregel). Hover und Tastaturfokus färben interaktive Symbole semantisch; deaktivierte Steuerelemente bleiben ohne Hervorhebung. `app.ico` bleibt für Windows-EXE und Fenstersymbol erhalten. Die bisherigen PNG-Dateien können aus `Assets/Icons` entfernt werden; sie werden nicht mehr eingebettet.
-
-
-## Workspace and appearance
-
-The four existing panels (Packages, Options, Progress and Live log) are hosted by AvalonDock. Drag dock headers to rearrange, tab or float panels; use the Docks menu to hide/show, lock/unlock or reset them. The pin button locks an individual dock. Closing a dock hides it without destroying its live content. The layout is saved to `%LOCALAPPDATA%\ProgramUpdateHelper\layout.xml` when the main window closes; invalid or incomplete saved layouts fall back to the default arrangement. Dock locks, theme and language are stored in the existing `settings.json` file.
-
-The visual resources are stored in `Assets/Design/` and `Assets/Design/Themes/`. Both main window and dialog styles are separate resource dictionaries. The application uses the existing dark palette as the default. Themes are switched at runtime, and SVG foreground and hover brushes are defined in the theme dictionaries. System mode follows Windows appearance; high contrast uses Windows system colors. The user interface has English and German resource dictionaries in `Assets/Localization/`. Raw WinGet messages, live log entries and some existing technical dialogs retain their original wording.
-
-The docking stack intentionally matches the reference project: `Dirkster.AvalonDock` 4.72.1, `AvalonDock.Themes.WPFUI` 1.0.8 and `WPF-UI` 4.2.0. The existing WinGet integration is unchanged. The four dock contents remain in `MainWindow.xaml` to preserve its event handlers and named controls.
-
-### Application release check
-
-Miscellaneous > Check for updates queries `https://api.github.com/repos/Zupfel/ProgramUpdateHelper/releases/latest`. This endpoint returns the latest stable published release, not drafts or prereleases. Numeric tags such as `v1.2.3` are compared with the running assembly version. Set `<Version>` in `ProgramUpdateHelper.csproj` to the actual release version before publishing. The initial value remains 1.0.0. On request, the user can open the release page in the browser. No automatic download, extraction, execution or self-update is performed. Network errors, rate limits and unsupported version tags are reported. The same menu opens the existing log folder in Explorer.
 
 ### Windows verification checklist
 
