@@ -145,9 +145,13 @@ Report bugs and suggestions through [GitHub Issues](https://github.com/Zupfel/Pr
 
 ## License
 
-This repository currently does not contain a separate license file.
+ProgramUpdateHelper is licensed under the GNU General Public License v3.0 (GPL-3.0).
 
-The included icons may be subject to separate terms. Verify the origin and licensing of individual graphics before redistribution.
+You are free to use, study, modify, and redistribute this software, provided that you comply with the terms of the license. Modified versions must also be distributed under the same license when redistributed.
+
+For the complete license terms, see the [LICENSE](LICENSE) file.
+
+Third-party components and assets may be subject to their respective licenses.
 
 ### Windows verification checklist
 
