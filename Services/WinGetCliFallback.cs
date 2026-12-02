@@ -70,7 +70,8 @@ internal static class WinGetCliFallback
 	/// <returns>The result of this operation.</returns>
 	internal static async Task<(bool Success, string Output, int ExitCode)> UpgradeAsync(
 		string id,
-		bool silent
+		bool silent,
+		string logPath
 	)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -81,6 +82,8 @@ internal static class WinGetCliFallback
 			"--id",
 			id,
 			"--exact",
+			"--log",
+			logPath,
 			"--accept-source-agreements",
 			"--accept-package-agreements",
 			"--disable-interactivity"

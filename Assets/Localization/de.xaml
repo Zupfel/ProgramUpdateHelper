@@ -1,0 +1,23 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sys="clr-namespace:System;assembly=mscorlib">
+	<sys:String x:Key="RefreshLabel">Aktualisieren</sys:String>
+	<sys:String x:Key="RefreshTooltip">Paketliste aktualisieren</sys:String>
+	<sys:String x:Key="MinimizeTooltip">Minimieren</sys:String>
+	<sys:String x:Key="MaximizeTooltip">Maximieren oder wiederherstellen</sys:String>
+	<sys:String x:Key="CloseTooltip">Schließen</sys:String>
+	<sys:String x:Key="SelectAllTooltip">Alle Pakete auswählen oder abwählen</sys:String>
+	<sys:String x:Key="IncludeUnknownLabel">Unbekannte installierte Versionen einbeziehen</sys:String>
+	<sys:String x:Key="SilentInstallLabel">Stille Installation</sys:String>
+	<sys:String x:Key="UpdateSelectedLabel">Auswahl aktualisieren</sys:String>
+	<sys:String x:Key="CurrentPackageNone">Aktuelles Paket: keines</sys:String>
+	<sys:String x:Key="IdlePhase">Phase: inaktiv</sys:String>
+	<sys:String x:Key="CurrentPackageLabel">Aktuelles Paket</sys:String>
+	<sys:String x:Key="CurrentPackageProgress">Fortschritt des aktuellen Pakets</sys:String>
+	<sys:String x:Key="OverallProgress">Gesamtfortschritt</sys:String>
+	<sys:String x:Key="LiveLogLabel">Live-Protokoll</sys:String>
+	<sys:String x:Key="YesLabel">Ja</sys:String>
+	<sys:String x:Key="NoLabel">Nein</sys:String>
+	<sys:String x:Key="OkLabel">OK</sys:String>
+	<sys:String x:Key="OkAlternateLabel">OK</sys:String>
+	<sys:String x:Key="PinDock">Dock anpinnen</sys:String>
+	<sys:String x:Key="UnpinDock">Dock lösen</sys:String>
+</ResourceDictionary>

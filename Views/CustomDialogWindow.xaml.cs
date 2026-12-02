@@ -1,7 +1,6 @@
 using ProgramUpdateHelper;
 using System.Windows;
 using System.Windows.Input;
-using System.Windows.Media.Imaging;
 
 namespace ProgramUpdateHelper.Views;
 
@@ -44,7 +43,7 @@ public partial class CustomDialogWindow : Window
 	public string DialogMessage { get; }
 
 	/// <summary>Exposes the DialogIconSource value for binding or application state.</summary>
-	public BitmapImage DialogIconSource { get; }
+	public string DialogIconName { get; }
 
 	/// <summary>Initializes a CustomDialogWindow instance.</summary>
 	/// <param name="title">Dialog title.</param>
@@ -63,12 +62,7 @@ public partial class CustomDialogWindow : Window
 
 		DialogTitle = title;
 		DialogMessage = message;
-		DialogIconSource = new BitmapImage(
-			new Uri(
-				$"pack://application:,,,/{GetIconPath(visual)}",
-				UriKind.Absolute
-			)
-		);
+		DialogIconName = GetIconName(visual);
 
 		InitializeComponent();
 
@@ -99,19 +93,19 @@ public partial class CustomDialogWindow : Window
 		}
 	}
 
-	/// <summary>Returns the packaged resource path for the requested dialog icon.</summary>
+	/// <summary>Gibt den Namen des eingebetteten SVG-Dialogsymbols zurück.</summary>
 	/// <param name="visual">Icon category to display.</param>
 	/// <returns>The result of this operation.</returns>
-	private static string GetIconPath(
+	private static string GetIconName(
 		DialogVisual visual
 	) => visual switch
 	{
-		DialogVisual.Success => "Assets/Icons/dialog-success.png",
-		DialogVisual.Error => "Assets/Icons/dialog-error.png",
-		DialogVisual.Warning => "Assets/Icons/dialog-warning.png",
-		DialogVisual.Question => "Assets/Icons/dialog-question.png",
-		DialogVisual.Info => "Assets/Icons/dialog-info.png",
-		_ => "Assets/Icons/dialog-info.png"
+		DialogVisual.Success => "dialog-success",
+		DialogVisual.Error => "dialog-error",
+		DialogVisual.Warning => "dialog-warning",
+		DialogVisual.Question => "dialog-question",
+		DialogVisual.Info => "dialog-info",
+		_ => "dialog-info"
 	};
 
 	/// <summary>Displays a modal confirmation dialog and returns the user decision.</summary>

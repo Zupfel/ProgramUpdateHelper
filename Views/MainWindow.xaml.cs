@@ -29,14 +29,14 @@ public partial class MainWindow : Window
 	/// <summary>Local settings file path.</summary>
 	private readonly string _settingsPath = Path.Combine(
 		Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-		"WinGetUpgradeManager",
+		"ProgramUpdateHelper",
 		"settings.json"
 	);
 
 	/// <summary>Directory for installer log files.</summary>
 	private readonly string _logDirectory = Path.Combine(
 		Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-		"WinGetUpgradeManager",
+		"ProgramUpdateHelper",
 		"Logs"
 	);
 
@@ -74,7 +74,8 @@ public partial class MainWindow : Window
 
 		bool isAdmin = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
 
-		TextAdminState.Text = isAdmin ? "Elevated session" : "Standard session";
+		_isAdministrator = isAdmin;
+		UpdateSessionText();
 
 		UpdateSummary();
 
@@ -97,6 +98,7 @@ public partial class MainWindow : Window
 		}
 
 		_loaded = true;
+		InitializeWorkspace();
 
 		ButtonRefresh.Focus();
 
@@ -136,6 +138,8 @@ public partial class MainWindow : Window
 		SetBusy(true);
 		try
 		{
+			TextLog.Clear();
+
 			await LoadPackagesAsync();
 		}
 		catch (Exception error)
@@ -156,7 +160,7 @@ public partial class MainWindow : Window
 	{
 		WriteLog("Refreshing package list...");
 
-		TextCurrentPhase.Text = "Phase: checking for updates";
+		SetPhase("checking for updates");
 		ProgressCurrent.IsIndeterminate = true;
 		TextCurrentPercent.Text = "—";
 
@@ -190,7 +194,7 @@ public partial class MainWindow : Window
 			if (_winGet.UsingCliFallback)
 			{
 				WriteLog(
-					"WinGet API unavailable (missing package identity or COM registration). Using winget.exe directly without PowerShell."
+					_winGet.FallbackReason ?? "Using winget.exe directly."
 				);
 			}
 
@@ -204,7 +208,7 @@ public partial class MainWindow : Window
 		{
 			ProgressCurrent.IsIndeterminate = false;
 			TextCurrentPercent.Text = "0%";
-			TextCurrentPhase.Text = "Phase: idle";
+			SetPhase("idle");
 		}
 	}
 
@@ -342,7 +346,8 @@ public partial class MainWindow : Window
 
 		try
 		{
-			Directory.CreateDirectory(_logDirectory);
+			await Task.Run(() => UpdateLogs.Rotate(_logDirectory));
+			TextLog.Clear();
 
 			for (int index = 0; index < selection.Length; index++)
 			{
@@ -383,8 +388,8 @@ public partial class MainWindow : Window
 		{
 			_upgrading = false;
 			_currentPackage = null;
-			TextCurrentPackage.Text = "Current package: none";
-			TextCurrentPhase.Text = "Phase: idle";
+			SetCurrentPackage(null);
+			SetPhase("idle");
 			ProgressCurrent.IsIndeterminate = false;
 
 			SetBusy(false);
@@ -424,21 +429,15 @@ public partial class MainWindow : Window
 		_currentPackage = package;
 		package.Status = "Running";
 		package.Phase = "Queued";
-		TextCurrentPackage.Text = $"Current package: {package.Name}";
-		TextCurrentPhase.Text = "Phase: Queued";
+		SetCurrentPackage(package.Name);
+		SetPhase("Queued");
 		ProgressCurrent.Value = 0;
 		TextCurrentPercent.Text = "—";
 		ProgressCurrent.IsIndeterminate = true;
 
-		string safeId = string.Concat(package.Id.Select(character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
-		string logPath = Path.Combine(
-			_logDirectory,
-			$"{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}-{safeId}.log"
-		);
-
-		WriteLog(
-			$"Updating {package.Name} ({package.Id}) from {package.InstalledVersion} to {package.AvailableVersion}.{Environment.NewLine}Installer log (if supported): {logPath}"
-		);
+		string logPath = UpdateLogs.GetPath(_logDirectory, package.Id);
+		string header = $"Updating {package.Name} ({package.Id}) from {package.InstalledVersion} to {package.AvailableVersion}.";
+		WriteLog(header);
 
 		var progress = new Progress<InstallProgress>(value =>
 		{
@@ -450,10 +449,13 @@ public partial class MainWindow : Window
 
 		try
 		{
+			File.AppendAllText(logPath, $"[{DateTime.Now:O}] {header}{Environment.NewLine}");
+			WriteLog($"Package log: {logPath}");
 			if (package.Package is null)
 			{
-				var cliResult = await _winGet.UpgradeViaCliAsync(package.Id, silent);
+				var cliResult = await _winGet.UpgradeViaCliAsync(package.Id, silent, logPath);
 
+				File.AppendAllText(logPath, $"{cliResult.Output}{Environment.NewLine}WinGet exit code: {cliResult.ExitCode} (0x{cliResult.ExitCode:X8}){Environment.NewLine}");
 				WriteLog(FormatCliUpgradeOutput(cliResult.Output));
 
 				if (!cliResult.Success)
@@ -476,7 +478,8 @@ public partial class MainWindow : Window
 				return true;
 			}
 
-			var result = await _winGet.UpgradeAsync(package, silent, logPath, progress);
+			// Herstellerprotokolle separat temporär erfassen, damit das eigene Log erhalten bleibt.
+			var result = await UpdateLogs.WithInstallerLogAsync(logPath, path => _winGet.UpgradeAsync(package, silent, path, progress));
 
 			if (result.Status != InstallResultStatus.Ok)
 			{
@@ -489,6 +492,7 @@ public partial class MainWindow : Window
 				);
 			}
 
+			File.AppendAllText(logPath, $"Result: {result.Status}; reboot required: {result.RebootRequired}{Environment.NewLine}");
 			package.Status = result.RebootRequired ? "Restart required" : "Updated";
 			package.Phase = "Finished";
 			ProgressCurrent.Value = 100;
@@ -507,9 +511,15 @@ public partial class MainWindow : Window
 			package.Status = "Failed";
 			package.Phase = "Finished";
 
-			WriteLog(
-				$"ERROR: {package.Id}: {WinGetService.FormatError(error)}"
-			);
+			try
+			{
+				File.AppendAllText(logPath, $"ERROR: {error}{Environment.NewLine}");
+			}
+			catch (Exception logError) when (logError is IOException or UnauthorizedAccessException)
+			{
+				WriteLog($"ERROR: Unable to write package log: {logError.Message}");
+			}
+			WriteLog($"ERROR: {package.Id}: {WinGetService.FormatError(error)}");
 
 			return false;
 		}
@@ -517,7 +527,7 @@ public partial class MainWindow : Window
 		{
 			_currentPackage = null;
 			ProgressCurrent.IsIndeterminate = false;
-			TextCurrentPhase.Text = $"Phase: {package.Status}";
+			SetPhase(package.Status);
 		}
 	}
 
@@ -534,7 +544,7 @@ public partial class MainWindow : Window
 		if (package.Phase != phase)
 		{
 			package.Phase = phase;
-			TextCurrentPhase.Text = $"Phase: {phase}";
+			SetPhase(phase);
 
 			WriteLog(
 				$"{package.Id}: {phase}."
@@ -655,12 +665,7 @@ public partial class MainWindow : Window
 	/// <summary>Displays the icon matching the current window state.</summary>
 	private void UpdateMaximizeIcon()
 	{
-		ImageMaximize.Source = new System.Windows.Media.Imaging.BitmapImage(
-			new Uri(WindowState == WindowState.Maximized
-				? "pack://application:,,,/Assets/Icons/restore.png"
-				: "pack://application:,,,/Assets/Icons/maximize.png", UriKind.Absolute
-			)
-		);
+		ImageMaximize.IconName = WindowState == WindowState.Maximized ? "restore" : "maximize";
 		ButtonMaximize.ToolTip = WindowState == WindowState.Maximized ? "Restore" : "Maximize";
 	}
 
@@ -710,6 +715,7 @@ public partial class MainWindow : Window
 		}
 
 		SaveSettings();
+		SaveWorkspace();
 	}
 
 	/// <summary>Persisted window geometry and option values.</summary>
@@ -720,6 +726,9 @@ public partial class MainWindow : Window
 	/// <param name="Maximized">Whether the window was maximized.</param>
 	/// <param name="IncludeUnknown">Whether unknown installed versions are included.</param>
 	/// <param name="SilentInstall">Whether silent installation is enabled.</param>
+	/// <param name="Design">Selected theme preference.</param>
+	/// <param name="Language">Selected interface language.</param>
+	/// <param name="LockedDocks">Identifiers of locked dock panels.</param>
 	private sealed record SavedWindowSettings(
 		double Left,
 		double Top,
@@ -727,7 +736,10 @@ public partial class MainWindow : Window
 		double Height,
 		bool Maximized,
 		bool IncludeUnknown,
-		bool SilentInstall
+		bool SilentInstall,
+		string Design = "System",
+		string Language = "system",
+		string[]? LockedDocks = null
 	);
 
 	/// <summary>Restores saved window geometry and options when the saved bounds are visible.</summary>
@@ -737,7 +749,13 @@ public partial class MainWindow : Window
 		{
 			if (!File.Exists(_settingsPath))
 			{
-				return;
+				string legacyPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinGetUpgradeManager", "settings.json");
+				if (!File.Exists(legacyPath))
+				{
+					return;
+				}
+				Directory.CreateDirectory(Path.GetDirectoryName(_settingsPath)!);
+				File.Copy(legacyPath, _settingsPath, overwrite: false);
 			}
 
 			var saved = JsonSerializer.Deserialize<SavedWindowSettings>(File.ReadAllText(_settingsPath));
@@ -749,6 +767,9 @@ public partial class MainWindow : Window
 
 			CheckIncludeUnknown.IsChecked = saved.IncludeUnknown;
 			CheckSilentInstall.IsChecked = saved.SilentInstall;
+			_design = saved.Design;
+			_language = saved.Language;
+			_lockedDocks = saved.LockedDocks ?? [];
 
 			if (
 				!double.IsFinite(saved.Left)
@@ -809,7 +830,7 @@ public partial class MainWindow : Window
 			Rect bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
 			var data = new SavedWindowSettings(bounds.Left, bounds.Top, bounds.Width, bounds.Height,
 				WindowState == WindowState.Maximized, CheckIncludeUnknown.IsChecked == true,
-				CheckSilentInstall.IsChecked == true);
+				CheckSilentInstall.IsChecked == true, _design, _language, _lockedDocks);
 			Directory.CreateDirectory(Path.GetDirectoryName(_settingsPath)!);
 			string temp = _settingsPath + ".tmp";
 			try

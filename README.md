@@ -31,7 +31,9 @@ The self-contained application includes the .NET runtime. A functional WinGet in
 - Progress indicators for the current package and the overall update queue.
 - Live log with status messages and error details.
 - Report required restarts when indicated by the WinGet API.
-- Custom dark WPF interface and dialog windows.
+- Dockable WPF workspace with dark, light, high-contrast and system themes.
+- English and German interface, with system-language selection.
+- Manual GitHub release check for ProgramUpdateHelper itself.
 - Persist window settings locally.
 - WinGet COM/WinRT integration with a direct CLI fallback that does not require PowerShell.
 
@@ -58,7 +60,7 @@ Run the application without elevated privileges by default. Individual installer
 
 ## Technical overview
 
-ProgramUpdateHelper uses the Windows Package Manager API through COM/WinRT when the required package identity and COM activation are available. For unpackaged applications without package identity or certain COM activation failures, it falls back to executing `winget.exe` directly.
+ProgramUpdateHelper uses the Windows Package Manager API through COM/WinRT when COM activation succeeds. For supported COM activation failures, it falls back to executing `winget.exe` directly.
 
 The CLI is launched without a shell or PowerShell. Its output is captured and processed to display available updates and evaluate installation results.
 
@@ -108,12 +110,14 @@ ProgramUpdateHelper/
 ## Local application data
 
 ```text
-%LOCALAPPDATA%\WinGetUpgradeManager\
+%LOCALAPPDATA%\ProgramUpdateHelper\
 ├── settings.json
+├── layout.xml
+├── LogArchives\
 └── Logs\
 ```
 
-The JSON file stores window settings. The Logs directory is intended for installation logs.
+The JSON file stores window settings. The Logs directory contains package-ID log files. Before each update queue, existing logs are archived in LogArchives as dated ZIP files; the newest ten archives are retained.
 
 ## Troubleshooting
 
@@ -138,10 +142,36 @@ Report bugs and suggestions through [GitHub Issues](https://github.com/Zupfel/Pr
 
 ## License
 
-ProgramUpdateHelper is licensed under the GNU General Public License v3.0 (GPL-3.0).
+This repository currently does not contain a separate license file.
 
-You are free to use, study, modify, and redistribute this software, provided that you comply with the terms of the license. Modified versions must also be distributed under the same license when redistributed.
+The included icons may be subject to separate terms. Verify the origin and licensing of individual graphics before redistribution.
 
-For the complete license terms, see the [LICENSE](LICENSE) file.
 
-Third-party components and assets may be subject to their respective licenses.
+### Vektor-Icons
+
+Alle 21 bisherigen PNG-Symbole wurden als SVG-Pfade nachgezeichnet. `SvgIcon` lädt die eingebetteten SVG-Dateien als native WPF-`DrawingImage`-Objekte ohne Rasterisierung oder zusätzliche NuGet-Abhängigkeit. Unterstützt wird das projektinterne SVG-Format (ViewBox 0 0 100 100, gefüllte Pfade mit Even-Odd-Füllregel). Hover und Tastaturfokus färben interaktive Symbole semantisch; deaktivierte Steuerelemente bleiben ohne Hervorhebung. `app.ico` bleibt für Windows-EXE und Fenstersymbol erhalten. Die bisherigen PNG-Dateien können aus `Assets/Icons` entfernt werden; sie werden nicht mehr eingebettet.
+
+
+## Workspace and appearance
+
+The four existing panels (Packages, Options, Progress and Live log) are hosted by AvalonDock. Drag dock headers to rearrange, tab or float panels; use the Docks menu to hide/show, lock/unlock or reset them. The pin button locks an individual dock. Closing a dock hides it without destroying its live content. The layout is saved to `%LOCALAPPDATA%\ProgramUpdateHelper\layout.xml` when the main window closes; invalid or incomplete saved layouts fall back to the default arrangement. Dock locks, theme and language are stored in the existing `settings.json` file.
+
+The visual resources are stored in `Assets/Design/` and `Assets/Design/Themes/`. Both main window and dialog styles are separate resource dictionaries. The application uses the existing dark palette as the default. Themes are switched at runtime, and SVG foreground and hover brushes are defined in the theme dictionaries. System mode follows Windows appearance; high contrast uses Windows system colors. The user interface has English and German resource dictionaries in `Assets/Localization/`. Raw WinGet messages, live log entries and some existing technical dialogs retain their original wording.
+
+The docking stack intentionally matches the reference project: `Dirkster.AvalonDock` 4.72.1, `AvalonDock.Themes.WPFUI` 1.0.8 and `WPF-UI` 4.2.0. The existing WinGet integration is unchanged. The four dock contents remain in `MainWindow.xaml` to preserve its event handlers and named controls.
+
+### Application release check
+
+Miscellaneous > Check for updates queries `https://api.github.com/repos/Zupfel/ProgramUpdateHelper/releases/latest`. This endpoint returns the latest stable published release, not drafts or prereleases. Numeric tags such as `v1.2.3` are compared with the running assembly version. Set `<Version>` in `ProgramUpdateHelper.csproj` to the actual release version before publishing. The initial value remains 1.0.0. On request, the user can open the release page in the browser. No automatic download, extraction, execution or self-update is performed. Network errors, rate limits and unsupported version tags are reported. The same menu opens the existing log folder in Explorer.
+
+### Windows verification checklist
+
+1. Restore NuGet packages and build the solution using `dotnet build` on Windows with .NET 10 SDK.
+2. Launch; confirm package discovery, selection and refresh still work.
+3. Drag each dock, float it, tab it, hide and reopen it. Verify single/all dock locks and reset.
+4. Restart and confirm layout, locks, theme and language persist. Test malformed layout XML and verify default recovery.
+5. Switch all four design options and both languages; verify dialog and icon colors, and Windows system-theme changes.
+6. Run a package update and confirm progress, live log and persistent package logs remain functional after moving the docks.
+7. Open the log folder and check GitHub releases with online and offline connections.
+
+The changes were checked for XML well-formedness and event references; Windows runtime/build validation is still required.

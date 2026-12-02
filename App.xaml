@@ -2,5 +2,38 @@
 	x:Class="ProgramUpdateHelper.App"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+	xmlns:local="clr-namespace:ProgramUpdateHelper.Views"
 	StartupUri="Views/MainWindow.xaml"
-/>
+	ShutdownMode="OnMainWindowClose"
+>
+	<Application.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ui:ThemesDictionary Theme="Dark" />
+				<ui:ControlsDictionary />
+				<ResourceDictionary Source="Assets/Design/Themes/Dark.xaml" />
+				<ResourceDictionary Source="Assets/Localization/en.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+			<Style TargetType="local:SvgIcon">
+				<Setter Property="Stretch" Value="Uniform" />
+				<Setter Property="IconForeground" Value="{DynamicResource IconForegroundColor}" />
+				<Setter Property="DangerHighlight" Value="{DynamicResource IconDangerColor}" />
+				<Setter Property="SuccessHighlight" Value="{DynamicResource IconSuccessColor}" />
+				<Setter Property="WarningHighlight" Value="{DynamicResource IconWarningColor}" />
+				<Setter Property="NavigationHighlight" Value="{DynamicResource IconNavigationColor}" />
+				<Style.Triggers>
+					<DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ButtonBase}}" Value="True">
+						<Setter Property="IsHighlighted" Value="True" />
+					</DataTrigger>
+					<DataTrigger Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=ButtonBase}}" Value="True">
+						<Setter Property="IsHighlighted" Value="True" />
+					</DataTrigger>
+					<Trigger Property="IsEnabled" Value="False">
+						<Setter Property="IsHighlighted" Value="False" />
+					</Trigger>
+				</Style.Triggers>
+			</Style>
+		</ResourceDictionary>
+	</Application.Resources>
+</Application>

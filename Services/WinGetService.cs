@@ -9,6 +9,9 @@ internal sealed class WinGetService
 	/// <summary>Exposes the UsingCliFallback value for binding or application state.</summary>
 	internal bool UsingCliFallback { get; private set; }
 
+	/// <summary>Konkreter Grund für den Wechsel zur CLI.</summary>
+	internal string? FallbackReason { get; private set; }
+
 	/// <summary>Uses the WinGet API when available and otherwise falls back to the CLI.</summary>
 	/// <param name="includeUnknown">Whether to include packages with unknown installed versions.</param>
 	/// <returns>The result of this operation.</returns>
@@ -21,19 +24,15 @@ internal sealed class WinGetService
 			return await WinGetCliFallback.FindUpdatesAsync(includeUnknown);
 		}
 
-		if (!WinGetActivation.HasPackageIdentity())
-		{
-			UsingCliFallback = true;
-			return await WinGetCliFallback.FindUpdatesAsync(includeUnknown);
-		}
 
 		try
 		{
 			return await FindUpdatesAsync(includeUnknown);
 		}
-		catch (System.Runtime.InteropServices.COMException error) when (error.HResult is unchecked((int)0x80073D54) or unchecked((int)0x80040154))
+		catch (System.Runtime.InteropServices.COMException error) when (error.HResult is unchecked((int)0x80073D54) or unchecked((int)0x80040154) or unchecked((int)0x80070005))
 		{
 			UsingCliFallback = true;
+			FallbackReason = $"WinGet API activation failed ({FormatError(error)}). Using winget.exe directly.";
 
 			return await WinGetCliFallback.FindUpdatesAsync(includeUnknown);
 		}
@@ -45,8 +44,9 @@ internal sealed class WinGetService
 	/// <returns>The result of this operation.</returns>
 	internal Task<(bool Success, string Output, int ExitCode)> UpgradeViaCliAsync(
 		string id,
-		bool silent
-	) => WinGetCliFallback.UpgradeAsync(id, silent);
+		bool silent,
+		string logPath
+	) => UpdateLogs.WithInstallerLogAsync(logPath, path => WinGetCliFallback.UpgradeAsync(id, silent, path));
 
 	/// <summary>Retrieves available package upgrades.</summary>
 	/// <param name="includeUnknown">Whether to include packages with unknown installed versions.</param>
