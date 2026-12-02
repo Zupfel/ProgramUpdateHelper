@@ -12,7 +12,7 @@ ProgramUpdateHelper is a graphical Windows desktop application for centrally upd
 
 [![Download latest release](https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows)](https://github.com/Zupfel/ProgramUpdateHelper/releases/download/v1.0.0/ProgramUpdateHelper.zip)
 
-**[Download ProgramUpdateHelper for Windows (x64)](https://github.com/Zupfel/ProgramUpdateHelper/releases/download/v1.0.0/ProgramUpdateHelper.zip)** · [All releases](https://github.com/Zupfel/ProgramUpdateHelper/releases)
+**[Download ProgramUpdateHelper for Windows (x64)](https://github.com/Zupfel/ProgramUpdateHelper/releases/latest)** · [All releases](https://github.com/Zupfel/ProgramUpdateHelper/releases/latest)
 
 1. Download the ZIP archive.
 2. Extract the entire archive to a directory of your choice.
