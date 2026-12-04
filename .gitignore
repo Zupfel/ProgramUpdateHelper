@@ -19,3 +19,7 @@
 # System files
 .DS_Store
 Thumbs.db
+
+.gitignore
+.gitattributes
+.editorconfig

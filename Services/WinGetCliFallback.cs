@@ -5,10 +5,14 @@ using ProgramUpdateHelper.Models;
 
 namespace ProgramUpdateHelper.Services;
 
-/// <summary>Executes the WinGet CLI without a shell when the direct API is unavailable.</summary>
+/// <summary>
+/// Executes the WinGet CLI without a shell when the direct API is unavailable.
+/// </summary>
 internal static class WinGetCliFallback
 {
-	/// <summary>Prüft einmal pro Prozess, ob WinGet eine explizite Ausgabesprache unterstützt.</summary>
+	/// <summary>
+	/// Caches the asynchronous capability check for the optional WinGet output locale argument.
+	/// </summary>
 	private static readonly Lazy<Task<bool>> SupportsOutputLocale = new(async () =>
 	{
 		var help = await ExecuteProcessAsync(["upgrade", "--help"]);
@@ -16,21 +20,28 @@ internal static class WinGetCliFallback
 		return help.ExitCode == 0 && help.Output.Contains("--output-locale", StringComparison.Ordinal);
 	});
 
-	/// <summary>Matches ANSI terminal control sequences in CLI output.</summary>
+	/// <summary>
+	/// Matches ANSI terminal control sequences in CLI output.
+	/// </summary>
 	private static readonly Regex Ansi = new(
 		@"\x1B\[[0-9;]*[A-Za-z]",
 		RegexOptions.Compiled
 	);
 
-	/// <summary>Matches the header separator in the WinGet package table.</summary>
+	/// <summary>
+	/// Matches the header separator in the WinGet package table.
+	/// </summary>
 	private static readonly Regex Separator = new(
 		@"^\s*[-─]{4,}",
 		RegexOptions.Compiled
 	);
 
-	/// <summary>Retrieves available package upgrades.</summary>
+	/// <summary>
+	/// Retrieves available package upgrades.
+	/// </summary>
 	/// <param name="includeUnknown">Whether to include packages with unknown installed versions.</param>
-	/// <returns>The result of this operation.</returns>
+	/// <returns>Task producing the available package upgrades.</returns>
+	/// <exception cref="InvalidOperationException">WinGet cannot retrieve the available package upgrades.</exception>
 	internal static async Task<PackageUpdate[]> FindUpdatesAsync(
 		bool includeUnknown
 	)
@@ -64,10 +75,13 @@ internal static class WinGetCliFallback
 		return ParseUpgrades(output.Output);
 	}
 
-	/// <summary>Starts an upgrade for the specified package.</summary>
+	/// <summary>
+	/// Starts an upgrade for the specified package.
+	/// </summary>
 	/// <param name="id">Identifier of the package to upgrade.</param>
 	/// <param name="silent">Whether to request silent installation.</param>
-	/// <returns>The result of this operation.</returns>
+	/// <param name="logPath">Path where the installer or application writes its log.</param>
+	/// <returns>Task producing the success flag, captured console output and process exit code.</returns>
 	internal static async Task<(bool Success, string Output, int ExitCode)> UpgradeAsync(
 		string id,
 		bool silent,
@@ -99,20 +113,29 @@ internal static class WinGetCliFallback
 		return (output.ExitCode == 0, output.Output.Trim(), output.ExitCode);
 	}
 
-	/// <summary>Erkennt ältere englische und deutsche Erfolgsausgaben ohne verfügbare Updates.</summary>
+	/// <summary>
+	/// Recognizes output or exit codes indicating that no upgrades are available.
+	/// </summary>
 	/// <param name="output">Captured WinGet console output.</param>
-	/// <returns>The result of this operation.</returns>
-	private static bool IsNoUpdates(string output) => output.Contains("No applicable upgrade", StringComparison.OrdinalIgnoreCase)
+	/// <returns>True when the exit code or output indicates that no upgrades are available.</returns>
+	private static bool IsNoUpdates(
+		string output
+	) => output.Contains("No applicable upgrade", StringComparison.OrdinalIgnoreCase)
 		|| output.Contains("No installed package found matching input criteria", StringComparison.OrdinalIgnoreCase)
 		|| output.Contains("Keine installierten Pakete", StringComparison.OrdinalIgnoreCase)
 		|| output.Contains("Keine anwendbaren Updates", StringComparison.OrdinalIgnoreCase)
 		|| output.Contains("Keine verfügbaren Aktualisierungen", StringComparison.OrdinalIgnoreCase)
 		|| output.Contains("Es wurde kein installiertes Paket gefunden", StringComparison.OrdinalIgnoreCase);
 
-	/// <summary>Parses a WinGet upgrade table into package update objects.</summary>
+	/// <summary>
+	/// Parses a WinGet upgrade table into package update objects.
+	/// </summary>
 	/// <param name="output">Captured WinGet console output.</param>
-	/// <returns>The result of this operation.</returns>
-	private static PackageUpdate[] ParseUpgrades(string output)
+	/// <returns>Package updates extracted from the CLI table, ordered by display name.</returns>
+	/// <exception cref="FormatException">The WinGet table header or required columns cannot be recognized.</exception>
+	private static PackageUpdate[] ParseUpgrades(
+		string output
+	)
 	{
 		var lines = Ansi.Replace(output.Replace("\r", ""), "").Split('\n').Select(x => x.TrimEnd()).ToArray();
 
@@ -193,7 +216,10 @@ internal static class WinGetCliFallback
 				break;
 			}
 
-			string Cell(int column)
+			// Extracts the trimmed value at a detected table column position from the current row.
+			string Cell(
+				int column
+			)
 			{
 				if (column < 0)
 				{
@@ -239,9 +265,11 @@ internal static class WinGetCliFallback
 			.ToArray();
 	}
 
-	/// <summary>Executes WinGet without a shell and captures standard output and error.</summary>
+	/// <summary>
+	/// Executes WinGet without a shell and captures standard output and error.
+	/// </summary>
 	/// <param name="arguments">Individual WinGet command-line arguments.</param>
-	/// <returns>The result of this operation.</returns>
+	/// <returns>Task producing the WinGet exit code and combined output.</returns>
 	private static async Task<(int ExitCode, string Output)> ExecuteAsync(
 		IEnumerable<string> arguments
 	)
@@ -257,7 +285,12 @@ internal static class WinGetCliFallback
 		return await ExecuteProcessAsync(args);
 	}
 
-	/// <summary>Führt einen WinGet-Prozess ohne automatische Sprachparameter aus.</summary>
+	/// <summary>
+	/// Starts WinGet directly without automatic locale arguments and captures both output streams.
+	/// </summary>
+	/// <param name="arguments">Individual command-line arguments passed directly to WinGet.</param>
+	/// <returns>Task producing the process exit code and combined standard output and error.</returns>
+	/// <exception cref="InvalidOperationException">WinGet cannot be started.</exception>
 	private static async Task<(int ExitCode, string Output)> ExecuteProcessAsync(
 		IEnumerable<string> arguments
 	)

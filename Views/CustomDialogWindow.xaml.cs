@@ -4,7 +4,9 @@ using System.Windows.Input;
 
 namespace ProgramUpdateHelper.Views;
 
-/// <summary>Defines DialogVisual data used by the application.</summary>
+/// <summary>
+/// Defines DialogVisual data used by the application.
+/// </summary>
 public enum DialogVisual
 {
 	/// <summary>Represents the Success dialog state.</summary>
@@ -23,7 +25,9 @@ public enum DialogVisual
 	Info
 }
 
-/// <summary>Defines DialogButtons data used by the application.</summary>
+/// <summary>
+/// Defines DialogButtons data used by the application.
+/// </summary>
 public enum DialogButtons
 {
 	/// <summary>Represents the Ok dialog state.</summary>
@@ -33,23 +37,34 @@ public enum DialogButtons
 	YesNo
 }
 
-/// <summary>Displays modal confirmation and notification dialogs using the application theme.</summary>
+/// <summary>
+/// Displays modal confirmation and notification dialogs using the application theme.
+/// </summary>
 public partial class CustomDialogWindow : Window
 {
-	/// <summary>Exposes the DialogTitle value for binding or application state.</summary>
+	/// <summary>
+	/// Gets the title displayed in the custom dialog header.
+	/// </summary>
 	public string DialogTitle { get; }
 
-	/// <summary>Exposes the DialogMessage value for binding or application state.</summary>
+	/// <summary>
+	/// Gets the notification or confirmation message.
+	/// </summary>
 	public string DialogMessage { get; }
 
-	/// <summary>Exposes the DialogIconSource value for binding or application state.</summary>
+	/// <summary>
+	/// Gets the embedded SVG resource name for the dialog category.
+	/// </summary>
 	public string DialogIconName { get; }
 
-	/// <summary>Initializes a CustomDialogWindow instance.</summary>
+	/// <summary>
+	/// Initializes a CustomDialogWindow instance.
+	/// </summary>
 	/// <param name="title">Dialog title.</param>
 	/// <param name="message">Message to display or log.</param>
 	/// <param name="visual">Icon category to display.</param>
 	/// <param name="buttons">Dialog button configuration.</param>
+	/// <exception cref="ArgumentNullException">The title or message is null.</exception>
 	public CustomDialogWindow(
 		string title,
 		string message,
@@ -71,7 +86,9 @@ public partial class CustomDialogWindow : Window
 		ConfigureButtons(buttons);
 	}
 
-	/// <summary>Shows the buttons appropriate for the selected dialog mode.</summary>
+	/// <summary>
+	/// Shows the buttons appropriate for the selected dialog mode.
+	/// </summary>
 	/// <param name="buttons">Dialog button configuration.</param>
 	private void ConfigureButtons(
 		DialogButtons buttons
@@ -93,9 +110,11 @@ public partial class CustomDialogWindow : Window
 		}
 	}
 
-	/// <summary>Gibt den Namen des eingebetteten SVG-Dialogsymbols zurück.</summary>
+	/// <summary>
+	/// Maps a dialog category to its embedded SVG resource name.
+	/// </summary>
 	/// <param name="visual">Icon category to display.</param>
-	/// <returns>The result of this operation.</returns>
+	/// <returns>Resource name without the SVG file extension.</returns>
 	private static string GetIconName(
 		DialogVisual visual
 	) => visual switch
@@ -108,12 +127,15 @@ public partial class CustomDialogWindow : Window
 		_ => "dialog-info"
 	};
 
-	/// <summary>Displays a modal confirmation dialog and returns the user decision.</summary>
+	/// <summary>
+	/// Displays a modal confirmation dialog and returns the user decision.
+	/// </summary>
 	/// <param name="owner">Window owning the modal dialog.</param>
 	/// <param name="title">Dialog title.</param>
 	/// <param name="message">Message to display or log.</param>
 	/// <param name="visual">Icon category to display.</param>
-	/// <returns>The result of this operation.</returns>
+	/// <returns>True only when the user confirms the dialog.</returns>
+	/// <exception cref="ArgumentNullException">The owner, title or message is null.</exception>
 	public static bool ShowYesNo(
 		Window owner,
 		string title,
@@ -131,11 +153,14 @@ public partial class CustomDialogWindow : Window
 		return dialog.ShowDialog() == true;
 	}
 
-	/// <summary>Displays a modal notification with a single confirmation action.</summary>
+	/// <summary>
+	/// Displays a modal notification with a single confirmation action.
+	/// </summary>
 	/// <param name="owner">Window owning the modal dialog.</param>
 	/// <param name="title">Dialog title.</param>
 	/// <param name="message">Message to display or log.</param>
 	/// <param name="visual">Icon category to display.</param>
+	/// <exception cref="ArgumentNullException">The owner, title or message is null.</exception>
 	public static void ShowOk(
 		Window owner,
 		string title,
@@ -153,7 +178,9 @@ public partial class CustomDialogWindow : Window
 		dialog.ShowDialog();
 	}
 
-	/// <summary>Accepts the dialog.</summary>
+	/// <summary>
+	/// Accepts the dialog.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private void OnYesClick(
@@ -164,7 +191,9 @@ public partial class CustomDialogWindow : Window
 		DialogResult = true;
 	}
 
-	/// <summary>Rejects the dialog.</summary>
+	/// <summary>
+	/// Rejects the dialog.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private void OnNoClick(
@@ -175,7 +204,9 @@ public partial class CustomDialogWindow : Window
 		DialogResult = false;
 	}
 
-	/// <summary>Closes the dialog with a positive result.</summary>
+	/// <summary>
+	/// Closes the dialog with a positive result.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private void OnOkClick(
@@ -186,7 +217,9 @@ public partial class CustomDialogWindow : Window
 		DialogResult = true;
 	}
 
-	/// <summary>Dismisses the dialog without confirming.</summary>
+	/// <summary>
+	/// Dismisses the dialog without confirming.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private void OnCloseClick(
@@ -197,7 +230,9 @@ public partial class CustomDialogWindow : Window
 		DialogResult = false;
 	}
 
-	/// <summary>Moves the dialog when the title area is dragged.</summary>
+	/// <summary>
+	/// Moves the dialog when the title area is dragged.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private void OnTitleBarMouseLeftButtonDown(

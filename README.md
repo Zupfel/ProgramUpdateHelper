@@ -66,6 +66,7 @@ The CLI is launched without a shell or PowerShell. Its output is captured and pr
 
 Detailed API progress events are not available in the same form in CLI mode. Silent installations and update detection depend on WinGet, package manifests and individual installers.
 
+<<<<<<< HEAD
 ## Project structure
 
 ```text
@@ -102,6 +103,8 @@ ProgramUpdateHelper/
 | MainWindow | User interface, update queue, progress and settings |
 | CustomDialogWindow | Custom notifications and dialog windows |
 
+=======
+>>>>>>> 78396d1 (Prepare ProgramUpdateHelper 1.0.2)
 ## Technologies and dependencies
 
 - C# and .NET 10
@@ -152,6 +155,7 @@ You are free to use, study, modify, and redistribute this software, provided tha
 For the complete license terms, see the [LICENSE](LICENSE) file.
 
 Third-party components and assets may be subject to their respective licenses.
+<<<<<<< HEAD
 
 ### Windows verification checklist
 
@@ -164,3 +168,5 @@ Third-party components and assets may be subject to their respective licenses.
 7. Open the log folder and check GitHub releases with online and offline connections.
 
 The changes were checked for XML well-formedness and event references; Windows runtime/build validation is still required.
+=======
+>>>>>>> 78396d1 (Prepare ProgramUpdateHelper 1.0.2)

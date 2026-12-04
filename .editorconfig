@@ -11,7 +11,6 @@ indent_style = tab
 indent_size = 4
 tab_width = 4
 
-# C#-Konventionen: bestehende Godot-Schnittstellen bleiben unverändert.
 csharp_style_namespace_declarations = file_scoped:warning
 csharp_style_prefer_pattern_matching = true:warning
 csharp_style_prefer_null_check_over_type_check = true:warning
@@ -32,7 +31,7 @@ csharp_indent_case_contents = true
 csharp_indent_switch_labels = true
 csharp_space_after_cast = false
 
-# Formatierung und dokumentierte öffentliche APIs werden bei der lokalen Prüfung sichtbar.
+
 dotnet_diagnostic.IDE0055.severity = warning
 
 [*.{cpp,hpp,h,cc,cxx}]

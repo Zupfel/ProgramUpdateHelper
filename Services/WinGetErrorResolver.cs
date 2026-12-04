@@ -1,27 +1,39 @@
 namespace ProgramUpdateHelper.Services;
 
-/// <summary>Ordnet numerische WinGet-Rückgabecodes sprachunabhängigen Logmeldungen zu.</summary>
+/// <summary>
+/// Maps numeric WinGet exit codes to language-independent diagnostics.
+/// </summary>
 internal static class WinGetErrorResolver
 {
-	/// <summary>Kein passendes Paket gefunden.</summary>
+	/// <summary>
+	/// WinGet exit code indicating that no matching package was found.
+	/// </summary>
 	private const int NO_APPLICATIONS_FOUND = unchecked((int)0x8A150014);
 
-	/// <summary>Keine anwendbare Aktualisierung gefunden.</summary>
+	/// <summary>
+	/// WinGet exit code indicating that no applicable upgrade was found.
+	/// </summary>
 	private const int UPDATE_NOT_APPLICABLE = unchecked((int)0x8A15002B);
 
-	/// <summary>Erkennt Rückgabecodes für eine leere Aktualisierungssuche.</summary>
+	/// <summary>
+	/// Recognizes output or exit codes indicating that no upgrades are available.
+	/// </summary>
+	/// <param name="exitCode">WinGet process exit code, not the vendor installer exit code.</param>
+	/// <returns>True when the exit code or output indicates that no upgrades are available.</returns>
 	internal static bool IsNoUpdates(
 		int exitCode
 	) => exitCode is NO_APPLICATIONS_FOUND or UPDATE_NOT_APPLICABLE;
 
-	/// <summary>Ermittelt eine englische Fehlerbeschreibung anhand des WinGet-Prozesscodes.</summary>
-	/// <param name="exitCode">Numerischer Prozesscode, nicht der Rückgabecode des Installers.</param>
-	/// <returns>Fehlerbeschreibung einschließlich dezimalem und hexadezimalem Prozesscode.</returns>
+	/// <summary>
+	/// Maps the WinGet process exit code to an English diagnostic including its numeric representations.
+	/// </summary>
+	/// <param name="exitCode">WinGet process exit code, not the vendor installer exit code.</param>
+	/// <returns>English diagnostic including the decimal and hexadecimal process code.</returns>
 	internal static string Describe(
 		int exitCode
 	)
 	{
-		// Quelle: microsoft/winget-cli, AppInstallerErrors.h und returnCodes.md.
+		// Source: microsoft/winget-cli, AppInstallerErrors.h and returnCodes.md.
 		string description = exitCode switch
 		{
 			0 => "Operation completed successfully.",

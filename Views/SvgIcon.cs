@@ -8,13 +8,20 @@ using System.Xml.Linq;
 
 namespace ProgramUpdateHelper.Views;
 
-/// <summary>Displays embedded SVG paths as native, resolution-independent WPF graphics.</summary>
+/// <summary>
+/// Displays embedded SVG paths as native, resolution-independent WPF graphics.
+/// </summary>
 public sealed class SvgIcon : Image
 {
-	/// <summary>Caches drawings by icon name and highlight state.</summary>
+	/// <summary>
+	/// Caches drawings by icon name and highlight state.
+	/// </summary>
+
 	private static readonly ConcurrentDictionary<(string Name, string? Foreground, string? Highlight), DrawingImage> Cache = new();
 
-	/// <summary>Identifies the dependency property containing the embedded icon name.</summary>
+	/// <summary>
+	/// Identifies the dependency property containing the embedded icon name.
+	/// </summary>
 	public static readonly DependencyProperty IconNameProperty = DependencyProperty.Register(
 		nameof(IconName),
 		typeof(string),
@@ -22,7 +29,9 @@ public sealed class SvgIcon : Image
 		new PropertyMetadata(string.Empty, OnIconChanged)
 	);
 
-	/// <summary>Identifies the dependency property controlling the highlight state.</summary>
+	/// <summary>
+	/// Identifies the dependency property controlling the highlight state.
+	/// </summary>
 	public static readonly DependencyProperty IsHighlightedProperty = DependencyProperty.Register(
 		nameof(IsHighlighted),
 		typeof(bool),
@@ -30,21 +39,27 @@ public sealed class SvgIcon : Image
 		new PropertyMetadata(false, OnIconChanged)
 	);
 
-	/// <summary>Gets or sets the name of the embedded SVG icon.</summary>
+	/// <summary>
+	/// Gets or sets the name of the embedded SVG icon.
+	/// </summary>
 	public string IconName
 	{
 		get => (string)GetValue(IconNameProperty);
 		set => SetValue(IconNameProperty, value);
 	}
 
-	/// <summary>Gets or sets whether the icon uses its highlight color.</summary>
+	/// <summary>
+	/// Gets or sets whether the icon uses its highlight color.
+	/// </summary>
 	public bool IsHighlighted
 	{
 		get => (bool)GetValue(IsHighlightedProperty);
 		set => SetValue(IsHighlightedProperty, value);
 	}
 
-	/// <summary>Identifies the brush used for IconForeground.</summary>
+	/// <summary>
+	/// Identifies the brush used for IconForeground.
+	/// </summary>
 	public static readonly DependencyProperty IconForegroundProperty = DependencyProperty.Register(
 		nameof(IconForeground),
 		typeof(Brush),
@@ -52,14 +67,18 @@ public sealed class SvgIcon : Image
 		new PropertyMetadata(Brushes.White, OnIconChanged)
 	);
 
-	/// <summary>Gets or sets the theme brush for IconForeground.</summary>
+	/// <summary>
+	/// Gets or sets the theme brush for IconForeground.
+	/// </summary>
 	public Brush IconForeground
 	{
 		get => (Brush)GetValue(IconForegroundProperty);
 		set => SetValue(IconForegroundProperty, value);
 	}
 
-	/// <summary>Identifies the brush used for DangerHighlight.</summary>
+	/// <summary>
+	/// Identifies the brush used for DangerHighlight.
+	/// </summary>
 	public static readonly DependencyProperty DangerHighlightProperty = DependencyProperty.Register(
 		nameof(DangerHighlight),
 		typeof(Brush),
@@ -67,14 +86,18 @@ public sealed class SvgIcon : Image
 		new PropertyMetadata(Brushes.White, OnIconChanged)
 	);
 
-	/// <summary>Gets or sets the theme brush for DangerHighlight.</summary>
+	/// <summary>
+	/// Gets or sets the theme brush for DangerHighlight.
+	/// </summary>
 	public Brush DangerHighlight
 	{
 		get => (Brush)GetValue(DangerHighlightProperty);
 		set => SetValue(DangerHighlightProperty, value);
 	}
 
-	/// <summary>Identifies the brush used for SuccessHighlight.</summary>
+	/// <summary>
+	/// Identifies the brush used for SuccessHighlight.
+	/// </summary>
 	public static readonly DependencyProperty SuccessHighlightProperty = DependencyProperty.Register(
 		nameof(SuccessHighlight),
 		typeof(Brush),
@@ -82,14 +105,18 @@ public sealed class SvgIcon : Image
 		new PropertyMetadata(Brushes.White, OnIconChanged)
 	);
 
-	/// <summary>Gets or sets the theme brush for SuccessHighlight.</summary>
+	/// <summary>
+	/// Gets or sets the theme brush for SuccessHighlight.
+	/// </summary>
 	public Brush SuccessHighlight
 	{
 		get => (Brush)GetValue(SuccessHighlightProperty);
 		set => SetValue(SuccessHighlightProperty, value);
 	}
 
-	/// <summary>Identifies the brush used for WarningHighlight.</summary>
+	/// <summary>
+	/// Identifies the brush used for WarningHighlight.
+	/// </summary>
 	public static readonly DependencyProperty WarningHighlightProperty = DependencyProperty.Register(
 		nameof(WarningHighlight),
 		typeof(Brush),
@@ -97,14 +124,18 @@ public sealed class SvgIcon : Image
 		new PropertyMetadata(Brushes.White, OnIconChanged)
 	);
 
-	/// <summary>Gets or sets the theme brush for WarningHighlight.</summary>
+	/// <summary>
+	/// Gets or sets the theme brush for WarningHighlight.
+	/// </summary>
 	public Brush WarningHighlight
 	{
 		get => (Brush)GetValue(WarningHighlightProperty);
 		set => SetValue(WarningHighlightProperty, value);
 	}
 
-	/// <summary>Identifies the brush used for NavigationHighlight.</summary>
+	/// <summary>
+	/// Identifies the brush used for NavigationHighlight.
+	/// </summary>
 	public static readonly DependencyProperty NavigationHighlightProperty = DependencyProperty.Register(
 		nameof(NavigationHighlight),
 		typeof(Brush),
@@ -112,14 +143,18 @@ public sealed class SvgIcon : Image
 		new PropertyMetadata(Brushes.White, OnIconChanged)
 	);
 
-	/// <summary>Gets or sets the theme brush for NavigationHighlight.</summary>
+	/// <summary>
+	/// Gets or sets the theme brush for NavigationHighlight.
+	/// </summary>
 	public Brush NavigationHighlight
 	{
 		get => (Brush)GetValue(NavigationHighlightProperty);
 		set => SetValue(NavigationHighlightProperty, value);
 	}
 
-	/// <summary>Updates the displayed drawing when an icon dependency property changes.</summary>
+	/// <summary>
+	/// Updates the displayed drawing when an icon dependency property changes.
+	/// </summary>
 	/// <param name="sender">Object whose dependency property changed.</param>
 	/// <param name="args">Dependency property change arguments.</param>
 	private static void OnIconChanged(
@@ -135,11 +170,16 @@ public sealed class SvgIcon : Image
 		);
 	}
 
-	/// <summary>Loads local embedded SVG paths with a consistent viewBox.</summary>
+	/// <summary>
+	/// Loads local embedded SVG paths with a consistent viewBox.
+	/// </summary>
 	/// <param name="name">Name of the embedded SVG icon.</param>
 	/// <param name="foreground">Theme foreground for monochrome paths.</param>
 	/// <param name="highlight">Optional semantic highlight color.</param>
 	/// <returns>The frozen drawing representing the SVG icon.</returns>
+	/// <exception cref="ArgumentException">The icon name is invalid.</exception>
+	/// <exception cref="FileNotFoundException">The embedded SVG resource is missing.</exception>
+	/// <exception cref="InvalidDataException">The SVG contains unsupported elements or missing data.</exception>
 	private static DrawingImage Load(
 		string name,
 		string? foreground,
@@ -198,7 +238,9 @@ public sealed class SvgIcon : Image
 		return image;
 	}
 
-	/// <summary>Maps interactive icons to their semantic hover and focus colors.</summary>
+	/// <summary>
+	/// Maps interactive icons to their semantic hover and focus colors.
+	/// </summary>
 	/// <param name="name">Name of the embedded SVG icon.</param>
 	/// <returns>The highlight color, or null to preserve the original fill.</returns>
 	private string? GetHighlightColor(
@@ -208,9 +250,16 @@ public sealed class SvgIcon : Image
 		"close" or "dialog-no" => BrushColor(DangerHighlight),
 		"download" or "dialog-yes" or "checked" or "select-all" or "toggle-on" => BrushColor(SuccessHighlight),
 		"select-none" => BrushColor(WarningHighlight),
-		"refresh" or "minimize" or "maximize" or "restore" or "unchecked" or "toggle-off" or "menu" => BrushColor(NavigationHighlight),
+		"reset-layout" or "folder-open" or "refresh" or "minimize" or "maximize" or "restore" or "unchecked" or "toggle-off" or "menu" => BrushColor(NavigationHighlight),
 		_ => null
 	};
-	/// <summary>Extracts a solid brush color for the immutable drawing cache.</summary>
-	private static string? BrushColor(Brush brush) => (brush as SolidColorBrush)?.Color.ToString();
+
+	/// <summary>
+	/// Extracts a solid brush color for the immutable drawing cache.
+	/// </summary>
+	/// <param name="brush">Brush whose solid color is requested.</param>
+	/// <returns>Color string for a solid brush, or null for another brush type.</returns>
+	private static string? BrushColor(
+		Brush brush
+	) => (brush as SolidColorBrush)?.Color.ToString();
 }

@@ -20,6 +20,7 @@
 	Background="{DynamicResource WindowBackground}"
 	Foreground="{DynamicResource PrimaryText}"
 	FontFamily="Segoe UI"
+	FontSize="{DynamicResource TextSize12}"
 	Loaded="OnLoaded"
 	Closing="OnClosing"
 >
@@ -117,12 +118,13 @@
 				/>
 				<TextBlock
 					Text="ProgramUpdateHelper"
-					FontSize="15"
+					FontSize="{DynamicResource TextSize15}"
 					FontWeight="SemiBold"
 					VerticalAlignment="Center"
 				/>
 			</StackPanel>
 			<Menu
+				FontSize="{DynamicResource TextSize12}"
 				Grid.Column="1"
 				Background="Transparent"
 				Foreground="{DynamicResource PrimaryText}"
@@ -131,9 +133,28 @@
 				BorderThickness="0"
 			>
 				<MenuItem x:Name="MenuDocks" Header="Docks" SubmenuOpened="OnDockMenuOpened">
-					<MenuItem x:Name="MenuReset" Header="Reset layout" Click="OnResetDockLayout" />
-					<MenuItem x:Name="MenuLock" Header="Lock all docks" Click="OnLockDocks" />
-					<MenuItem x:Name="MenuUnlock" Header="Unlock all docks" Click="OnUnlockDocks" />
+					<MenuItem
+						x:Name="MenuReset"
+						Header="Reset layout"
+						Click="OnResetDockLayout"
+					>
+						<MenuItem.Icon>
+							<local:SvgIcon
+								IconName="reset-layout"
+								Width="18"
+								Height="18"
+								IsHighlighted="{Binding IsHighlighted, RelativeSource={RelativeSource AncestorType=MenuItem}}"
+							/>
+						</MenuItem.Icon>
+					</MenuItem>
+					<MenuItem
+						x:Name="MenuLock"
+						Header="{DynamicResource LockDocks}"
+						IsCheckable="True"
+						StaysOpenOnClick="True"
+						Click="OnToggleDockLocks"
+						Style="{StaticResource DockLockSwitch}"
+					/>
 					<Separator />
 					<MenuItem x:Name="MenuPackages" Tag="Packages" IsCheckable="True" Header="Packages" Click="OnToggleDock" />
 					<MenuItem x:Name="MenuOptions" Tag="Options" IsCheckable="True" Header="Options" Click="OnToggleDock" />
@@ -142,9 +163,37 @@
 				</MenuItem>
 				<MenuItem x:Name="MenuDesign" Header="Design" />
 				<MenuItem x:Name="MenuLanguage" Header="Language" />
-				<MenuItem x:Name="MenuOther" Header="Miscellaneous">
-					<MenuItem x:Name="MenuOpenLogs" Header="Open log folder" Click="OnOpenLogs" />
-					<MenuItem x:Name="MenuCheckUpdates" Header="Check for updates" Click="OnCheckAppUpdates" />
+				<MenuItem x:Name="MenuOther" Header="Miscellaneous" SubmenuOpened="OnAutostartMenuOpened">
+					<MenuItem
+						x:Name="MenuOpenLogs"
+						Header="Open log folder"
+						Click="OnOpenLogs"
+					>
+						<MenuItem.Icon>
+							<local:SvgIcon
+								IconName="folder-open"
+								Width="18"
+								Height="18"
+								IsHighlighted="{Binding IsHighlighted, RelativeSource={RelativeSource AncestorType=MenuItem}}"
+							/>
+						</MenuItem.Icon>
+					</MenuItem>
+					<MenuItem
+						x:Name="MenuCheckUpdates"
+						Header="Check for updates"
+						Click="OnCheckAppUpdates"
+					>
+						<MenuItem.Icon>
+							<local:SvgIcon
+								IconName="refresh"
+								Width="18"
+								Height="18"
+								IsHighlighted="{Binding IsHighlighted, RelativeSource={RelativeSource AncestorType=MenuItem}}"
+							/>
+						</MenuItem.Icon>
+					</MenuItem>
+					<Separator />
+					<MenuItem x:Name="MenuAutostart" Header="{DynamicResource AutostartLabel}" ToolTip="{DynamicResource AutostartTooltip}" ToolTipService.ShowOnDisabled="True" IsCheckable="True" Click="OnAutostartChanged" />
 				</MenuItem>
 			</Menu>
 			<TextBlock
@@ -208,7 +257,7 @@
 		<dock:DockingManager Grid.Row="1" x:Name="DockManager" AllowMixedOrientation="True" AnchorableClosing="OnDockClosing">
 			<dock:DockingManager.AnchorableTitleTemplate>
 				<DataTemplate>
-					<TextBlock Text="{Binding Title}" VerticalAlignment="Center" Loaded="OnDockTitleLoaded" />
+					<TextBlock FontSize="{DynamicResource TextSize12}" Text="{Binding Title}" VerticalAlignment="Center" Loaded="OnDockTitleLoaded" />
 				</DataTemplate>
 			</dock:DockingManager.AnchorableTitleTemplate>
 			<dock:DockingManager.Theme>
@@ -220,6 +269,7 @@
 						<dock:LayoutAnchorable ContentId="Packages" Title="Packages" CanClose="True" CanHide="True" CanAutoHide="False">
 							<DataGrid
 								x:Name="GridPackages"
+								FontSize="{DynamicResource TextSize12}"
 								AutoGenerateColumns="False"
 								CanUserAddRows="False"
 								CanUserDeleteRows="False"
@@ -320,11 +370,10 @@
 							<ScrollViewer
 								HorizontalScrollBarVisibility="Auto"
 								VerticalScrollBarVisibility="Auto"
-								CanContentScroll="True"
+								CanContentScroll="False"
 							>
 								<Grid
-									Margin="0,0,0,8"
-									MinHeight="64"
+									Margin="0"
 								>
 									<Grid.ColumnDefinitions>
 										<ColumnDefinition
@@ -362,7 +411,7 @@
 										x:Name="ButtonRefresh"
 										Click="OnRefresh"
 										Height="48"
-										Padding="18,5"
+										Padding="12,3"
 										Margin="0,0,10,0"
 										ToolTip="{DynamicResource RefreshTooltip}"
 									>
@@ -376,7 +425,7 @@
 											/>
 											<TextBlock
 												Text="{DynamicResource RefreshLabel}"
-												FontSize="15"
+												FontSize="{DynamicResource TextSize15}"
 												VerticalAlignment="Center"
 											/>
 										</StackPanel>
@@ -387,7 +436,7 @@
 										IsEnabled="False"
 										Click="OnUpdateSelected"
 										Height="48"
-										Padding="20,5"
+										Padding="12,3"
 										Margin="0"
 									>
 										<StackPanel
@@ -401,7 +450,7 @@
 											/>
 											<TextBlock
 												Text="{DynamicResource UpdateSelectedLabel}"
-												FontSize="15"
+												FontSize="{DynamicResource TextSize15}"
 												VerticalAlignment="Center"
 											/>
 										</StackPanel>
@@ -418,7 +467,7 @@
 									Background="{DynamicResource PanelBackground}"
 									BorderThickness="1"
 									CornerRadius="6"
-									Padding="12"
+									Padding="6"
 									Margin="0,0,0,8"
 									MinWidth="420"
 								>
@@ -464,11 +513,12 @@
 									BorderThickness="1"
 									CornerRadius="6"
 									Background="{DynamicResource PanelBackground}"
-									Padding="10,8"
+									Padding="6,4"
 									MinWidth="420"
 								>
 									<DockPanel LastChildFill="True">
-										<TextBox x:Name="TextLog" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" TextWrapping="NoWrap" BorderThickness="0" Background="{DynamicResource LogBackground}" MinWidth="380" MinHeight="140" />
+										<TextBox x:Name="TextLog"
+								FontSize="{DynamicResource TextSize12}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" TextWrapping="NoWrap" BorderThickness="0" Background="{DynamicResource LogBackground}" MinWidth="380" MinHeight="140" />
 									</DockPanel>
 								</Border>
 							</ScrollViewer>

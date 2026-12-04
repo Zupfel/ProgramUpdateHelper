@@ -3,18 +3,26 @@ using ProgramUpdateHelper.Models;
 
 namespace ProgramUpdateHelper.Services;
 
-/// <summary>Finds available package upgrades and starts installation operations.</summary>
+/// <summary>
+/// Finds available package upgrades and starts installation operations.
+/// </summary>
 internal sealed class WinGetService
 {
-	/// <summary>Exposes the UsingCliFallback value for binding or application state.</summary>
+	/// <summary>
+	/// Gets whether subsequent discovery and installation use the WinGet executable.
+	/// </summary>
 	internal bool UsingCliFallback { get; private set; }
 
-	/// <summary>Konkreter Grund für den Wechsel zur CLI.</summary>
+	/// <summary>
+	/// Gets the diagnostic reason for switching from COM activation to the CLI.
+	/// </summary>
 	internal string? FallbackReason { get; private set; }
 
-	/// <summary>Uses the WinGet API when available and otherwise falls back to the CLI.</summary>
+	/// <summary>
+	/// Uses the WinGet API when available and otherwise falls back to the CLI.
+	/// </summary>
 	/// <param name="includeUnknown">Whether to include packages with unknown installed versions.</param>
-	/// <returns>The result of this operation.</returns>
+	/// <returns>Task producing the available upgrades using COM or the CLI fallback.</returns>
 	internal async Task<PackageUpdate[]> FindUpdatesSafeAsync(
 		bool includeUnknown
 	)
@@ -23,7 +31,6 @@ internal sealed class WinGetService
 		{
 			return await WinGetCliFallback.FindUpdatesAsync(includeUnknown);
 		}
-
 
 		try
 		{
@@ -38,19 +45,25 @@ internal sealed class WinGetService
 		}
 	}
 
-	/// <summary>Installs an upgrade through the WinGet command-line interface.</summary>
+	/// <summary>
+	/// Installs an upgrade through the WinGet command-line interface.
+	/// </summary>
 	/// <param name="id">Identifier of the package to upgrade.</param>
 	/// <param name="silent">Whether to request silent installation.</param>
-	/// <returns>The result of this operation.</returns>
+	/// <param name="logPath">Path where the installer or application writes its log.</param>
+	/// <returns>Task producing the success flag, captured output and WinGet exit code.</returns>
 	internal Task<(bool Success, string Output, int ExitCode)> UpgradeViaCliAsync(
 		string id,
 		bool silent,
 		string logPath
 	) => UpdateLogs.WithInstallerLogAsync(logPath, path => WinGetCliFallback.UpgradeAsync(id, silent, path));
 
-	/// <summary>Retrieves available package upgrades.</summary>
+	/// <summary>
+	/// Retrieves available package upgrades.
+	/// </summary>
 	/// <param name="includeUnknown">Whether to include packages with unknown installed versions.</param>
-	/// <returns>The result of this operation.</returns>
+	/// <returns>Task producing the available package upgrades.</returns>
+	/// <exception cref="InvalidOperationException">WinGet cannot retrieve the available package upgrades.</exception>
 	internal Task<PackageUpdate[]> FindUpdatesAsync(
 		bool includeUnknown
 	) => Task.Run(() =>
@@ -123,7 +136,14 @@ internal sealed class WinGetService
 			.ToArray();
 	});
 
-	/// <summary>Starts an upgrade for the specified package.</summary>
+	/// <summary>
+	/// Starts a native WinGet upgrade on a COM MTA worker and forwards installation progress.
+	/// </summary>
+	/// <param name="update">Package update containing the native catalog object.</param>
+	/// <param name="silent">Whether to request silent installation.</param>
+	/// <param name="logPath">Path where the installer or application writes its log.</param>
+	/// <param name="progress">Receiver for native installation progress notifications.</param>
+	/// <returns>Task producing the native WinGet installation result.</returns>
 	internal Task<InstallResult> UpgradeAsync(
 		PackageUpdate update,
 		bool silent,
@@ -145,19 +165,26 @@ internal sealed class WinGetService
 			.ConfigureAwait(false);
 	});
 
-	/// <summary>Formats an exception with its HRESULT and message.</summary>
+	/// <summary>
+	/// Formats an exception with its HRESULT and message.
+	/// </summary>
 	/// <param name="error">Exception that caused the failure.</param>
-	/// <returns>The result of this operation.</returns>
+	/// <returns>Formatted HRESULT and exception message, or the zero HRESULT when no exception exists.</returns>
 	internal static string FormatError(
 		Exception? error
 	) =>
 		error is null ? "HRESULT 0x00000000" : $"HRESULT 0x{error.HResult:X8}: {error.Message}";
 
-	/// <summary>Determines whether an installed version is unknown.</summary>
+	/// <summary>
+	/// Determines whether an installed version is unknown.
+	/// </summary>
 	/// <param name="version">Installed package version.</param>
-	/// <returns>The result of this operation.</returns>
+	/// <returns>True for an empty or unknown installed version; otherwise false.</returns>
 	private static bool IsUnknown(
 		string version
 	) =>
-		string.IsNullOrWhiteSpace(version) || version.Equals("Unknown", StringComparison.OrdinalIgnoreCase);
+		string.IsNullOrWhiteSpace(
+			version) || version.Equals("Unknown",
+			StringComparison.OrdinalIgnoreCase
+		);
 }

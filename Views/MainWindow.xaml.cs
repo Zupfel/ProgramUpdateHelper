@@ -17,45 +17,67 @@ using ProgramUpdateHelper.Services;
 
 namespace ProgramUpdateHelper.Views;
 
-/// <summary>Manages the package list, user selection, upgrade operations, progress reporting, and window state.</summary>
+/// <summary>
+/// Manages the package list, user selection, upgrade operations, progress reporting, and window state.
+/// </summary>
 public partial class MainWindow : Window
 {
-	/// <summary>Identifies the WinGet COM class or interface used during activation.</summary>
+	/// <summary>
+	/// WinGet service used for package discovery and upgrade operations.
+	/// </summary>
 	private readonly WinGetService _winGet = new();
 
-	/// <summary>Observable collection backing the package table.</summary>
+	/// <summary>
+	/// Observable collection backing the package table.
+	/// </summary>
 	private readonly ObservableCollection<PackageUpdate> _packages = [];
 
-	/// <summary>Local settings file path.</summary>
+	/// <summary>
+	/// Local settings file path.
+	/// </summary>
 	private readonly string _settingsPath = Path.Combine(
 		Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
 		"ProgramUpdateHelper",
 		"settings.json"
 	);
 
-	/// <summary>Directory for installer log files.</summary>
+	/// <summary>
+	/// Directory for installer log files.
+	/// </summary>
 	private readonly string _logDirectory = Path.Combine(
 		Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
 		"ProgramUpdateHelper",
 		"Logs"
 	);
 
-	/// <summary>Indicates whether an operation currently locks the interface.</summary>
+	/// <summary>
+	/// Indicates whether an operation currently locks the interface.
+	/// </summary>
 	private bool _busy;
 
-	/// <summary>Indicates whether a package upgrade is in progress.</summary>
+	/// <summary>
+	/// Indicates whether a package upgrade is in progress.
+	/// </summary>
 	private bool _upgrading;
 
-	/// <summary>Ensures initial package discovery runs only once.</summary>
+	/// <summary>
+	/// Ensures initial package discovery runs only once.
+	/// </summary>
 	private bool _loaded;
 
-	/// <summary>Prevents recursive header selection updates.</summary>
+	/// <summary>
+	/// Prevents recursive header selection updates.
+	/// </summary>
 	private bool _updatingSelectAll;
 
-	/// <summary>Package currently being upgraded, if any.</summary>
+	/// <summary>
+	/// Package currently being upgraded, if any.
+	/// </summary>
 	private PackageUpdate? _currentPackage;
 
-	/// <summary>Initializes a MainWindow instance.</summary>
+	/// <summary>
+	/// Initializes a MainWindow instance.
+	/// </summary>
 	public MainWindow()
 	{
 		InitializeComponent();
@@ -84,7 +106,9 @@ public partial class MainWindow : Window
 		UpdateMaximizeIcon();
 	}
 
-	/// <summary>Loads available package upgrades after the window becomes visible.</summary>
+	/// <summary>
+	/// Loads available package upgrades after the window becomes visible.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private async void OnLoaded(
@@ -99,13 +123,23 @@ public partial class MainWindow : Window
 
 		_loaded = true;
 		InitializeWorkspace();
+		InitializeTextScaling();
 
 		ButtonRefresh.Focus();
+
+		if (IsAutostartSession)
+		{
+			await RunAutostartAsync();
+
+			return;
+		}
 
 		await RefreshAsync();
 	}
 
-	/// <summary>Refreshes the package list when the user requests it.</summary>
+	/// <summary>
+	/// Refreshes the package list when the user requests it.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private async void OnRefresh(
@@ -113,7 +147,9 @@ public partial class MainWindow : Window
 		RoutedEventArgs e
 	) => await RefreshAsync();
 
-	/// <summary>Refreshes the package list after a filter changes.</summary>
+	/// <summary>
+	/// Refreshes the package list after a filter changes.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private async void OnFilterChanged(
@@ -127,7 +163,9 @@ public partial class MainWindow : Window
 		}
 	}
 
-	/// <summary>Reloads available upgrades while preventing concurrent refresh operations.</summary>
+	/// <summary>
+	/// Reloads available upgrades while preventing concurrent refresh operations.
+	/// </summary>
 	private async Task RefreshAsync()
 	{
 		if (_busy)
@@ -136,6 +174,7 @@ public partial class MainWindow : Window
 		}
 
 		SetBusy(true);
+
 		try
 		{
 			TextLog.Clear();
@@ -145,7 +184,7 @@ public partial class MainWindow : Window
 		catch (Exception error)
 		{
 			ShowError(
-				"Failed to refresh the package list.",
+				Localize("RefreshError"),
 				error
 			);
 		}
@@ -155,7 +194,9 @@ public partial class MainWindow : Window
 		}
 	}
 
-	/// <summary>Retrieves available upgrades, updates bindings, and refreshes the summary.</summary>
+	/// <summary>
+	/// Retrieves available upgrades, updates bindings, and refreshes the summary.
+	/// </summary>
 	private async Task LoadPackagesAsync()
 	{
 		WriteLog("Refreshing package list...");
@@ -212,7 +253,9 @@ public partial class MainWindow : Window
 		}
 	}
 
-	/// <summary>Applies the header selection state to all package rows.</summary>
+	/// <summary>
+	/// Applies the header selection state to all package rows.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private void OnSelectAllChanged(
@@ -233,7 +276,9 @@ public partial class MainWindow : Window
 		SetSelection(checkBox.IsChecked.Value);
 	}
 
-	/// <summary>Handles row-checkbox pointer input without toggling twice.</summary>
+	/// <summary>
+	/// Handles row-checkbox pointer input without toggling twice.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private void OnGridPreviewMouseLeftButtonDown(
@@ -271,9 +316,11 @@ public partial class MainWindow : Window
 		}
 	}
 
-	/// <summary>Returns the visual or logical parent of the supplied element.</summary>
+	/// <summary>
+	/// Returns the visual or logical parent of the supplied element.
+	/// </summary>
 	/// <param name="item">Item whose parent is requested.</param>
-	/// <returns>The result of this operation.</returns>
+	/// <returns>Visual or logical parent, or null when unavailable.</returns>
 	private static DependencyObject? GetParent(
 		DependencyObject item
 	) => item switch
@@ -284,9 +331,13 @@ public partial class MainWindow : Window
 		_ => null
 	};
 
-	/// <summary>Selects or clears all loaded packages.</summary>
+	/// <summary>
+	/// Selects or clears all loaded packages.
+	/// </summary>
 	/// <param name="selected">Desired package selection state.</param>
-	private void SetSelection(bool selected)
+	private void SetSelection(
+		bool selected
+	)
 	{
 		foreach (var package in _packages)
 		{
@@ -294,7 +345,9 @@ public partial class MainWindow : Window
 		}
 	}
 
-	/// <summary>Updates the selection summary after a package state change.</summary>
+	/// <summary>
+	/// Updates the selection summary after a package state change.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private void OnPackagePropertyChanged(
@@ -308,7 +361,9 @@ public partial class MainWindow : Window
 		}
 	}
 
-	/// <summary>Confirms and installs the currently selected package upgrades.</summary>
+	/// <summary>
+	/// Confirms and installs the currently selected package upgrades.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private async void OnUpdateSelected(
@@ -326,13 +381,29 @@ public partial class MainWindow : Window
 		if (!CustomDialogWindow.ShowYesNo(
 			this,
 			Title,
-			$"Start updating {selection.Length} selected package(s)?",
+			string.Format(System.Globalization.CultureInfo.CurrentCulture, Localize("ConfirmUpdates"), selection.Length),
 			DialogVisual.Question
 		))
 		{
 			return;
 		}
 
+		await RunUpgradeQueueAsync(
+			selection,
+			CheckSilentInstall.IsChecked == true
+		);
+	}
+
+	/// <summary>
+	/// Installs the supplied packages using the shared manual and unattended update workflow.
+	/// </summary>
+	/// <param name="selection">Packages to upgrade in sequence.</param>
+	/// <param name="silent">Whether to request silent installation.</param>
+	private async Task RunUpgradeQueueAsync(
+		PackageUpdate[] selection,
+		bool silent
+	)
+	{
 		_upgrading = true;
 
 		SetBusy(true);
@@ -341,11 +412,12 @@ public partial class MainWindow : Window
 		ProgressOverall.Value = 0;
 		TextOverallPercent.Text = "0%";
 
-		bool silent = CheckSilentInstall.IsChecked == true;
 		int succeeded = 0;
 
 		try
 		{
+			using var queueLock = AcquireUpgradeLock();
+
 			await Task.Run(() => UpdateLogs.Rotate(_logDirectory));
 			TextLog.Clear();
 
@@ -375,14 +447,14 @@ public partial class MainWindow : Window
 			catch (Exception error)
 			{
 				ShowError(
-					"Failed to refresh the package list after upgrading.",
+					Localize("PostRefreshError"),
 					error
 				);
 			}
 		}
 		catch (Exception error)
 		{
-			ShowError("The upgrade operation could not finish.", error);
+			ShowError(Localize("UpgradeError"), error);
 		}
 		finally
 		{
@@ -396,13 +468,17 @@ public partial class MainWindow : Window
 		}
 	}
 
-	/// <summary>Matches localized installer exit-code messages produced by WinGet.</summary>
+	/// <summary>
+	/// Matches localized installer exit-code messages produced by WinGet.
+	/// </summary>
 	private static readonly Regex InstallerExitCodePattern = new(
 		@"(?im)^(?:Installation fehlgeschlagen mit Exitcode:|Installer failed with exit code:|Installation failed with exit code:)\s*(?<code>-?\d+)\s*$",
 		RegexOptions.Compiled | RegexOptions.CultureInvariant
 	);
 
-	/// <summary>Replaces uninformative installer exit-code lines with a factual explanation for the live log.</summary>
+	/// <summary>
+	/// Replaces uninformative installer exit-code lines with a factual explanation for the live log.
+	/// </summary>
 	/// <param name="output">Original captured WinGet output.</param>
 	/// <returns>WinGet output with localized failure lines expanded into English explanations.</returns>
 	private static string FormatCliUpgradeOutput(
@@ -417,10 +493,12 @@ public partial class MainWindow : Window
 		});
 	}
 
-	/// <summary>Installs a single package and reports its result.</summary>
+	/// <summary>
+	/// Installs a single package and reports its result.
+	/// </summary>
 	/// <param name="package">Package being processed.</param>
 	/// <param name="silent">Whether to request silent installation.</param>
-	/// <returns>The result of this operation.</returns>
+	/// <returns>True when the package upgrade succeeds; otherwise false.</returns>
 	private async Task<bool> UpgradePackageAsync(
 		PackageUpdate package,
 		bool silent
@@ -451,6 +529,7 @@ public partial class MainWindow : Window
 		{
 			File.AppendAllText(logPath, $"[{DateTime.Now:O}] {header}{Environment.NewLine}");
 			WriteLog($"Package log: {logPath}");
+
 			if (package.Package is null)
 			{
 				var cliResult = await _winGet.UpgradeViaCliAsync(package.Id, silent, logPath);
@@ -531,7 +610,9 @@ public partial class MainWindow : Window
 		}
 	}
 
-	/// <summary>Updates the current package progress from WinGet progress events.</summary>
+	/// <summary>
+	/// Updates the current package progress from WinGet progress events.
+	/// </summary>
 	/// <param name="package">Package being processed.</param>
 	/// <param name="progress">WinGet installation progress information.</param>
 	private void UpdateProgress(
@@ -561,6 +642,7 @@ public partial class MainWindow : Window
 		};
 
 		ProgressCurrent.IsIndeterminate = fraction is null;
+
 		if (fraction is null)
 		{
 			TextCurrentPercent.Text = "—";
@@ -572,9 +654,13 @@ public partial class MainWindow : Window
 		}
 	}
 
-	/// <summary>Enables or disables interactive controls while an operation is running.</summary>
+	/// <summary>
+	/// Enables or disables interactive controls while an operation is running.
+	/// </summary>
 	/// <param name="busy">Whether controls should be disabled.</param>
-	private void SetBusy(bool busy)
+	private void SetBusy(
+		bool busy
+	)
 	{
 		_busy = busy;
 		ButtonRefresh.IsEnabled = !busy;
@@ -584,7 +670,9 @@ public partial class MainWindow : Window
 		UpdateSummary();
 	}
 
-	/// <summary>Updates package counts and the header selection indicator.</summary>
+	/// <summary>
+	/// Updates package counts and the header selection indicator.
+	/// </summary>
 	private void UpdateSummary()
 	{
 		int selected = _packages.Count(package => package.Selected);
@@ -605,7 +693,9 @@ public partial class MainWindow : Window
 		}
 	}
 
-	/// <summary>Logs an exception and displays a modal error dialog.</summary>
+	/// <summary>
+	/// Logs an exception and displays a modal error dialog.
+	/// </summary>
 	/// <param name="message">Message to display or log.</param>
 	/// <param name="error">Exception that caused the failure.</param>
 	private void ShowError(
@@ -617,6 +707,11 @@ public partial class MainWindow : Window
 			$"ERROR: {message} {WinGetService.FormatError(error)}"
 		);
 
+		if (IsAutostartSession)
+		{
+			return;
+		}
+
 		CustomDialogWindow.ShowOk(
 			this,
 			Title,
@@ -625,7 +720,9 @@ public partial class MainWindow : Window
 		);
 	}
 
-	/// <summary>Appends a time-stamped entry to the live log.</summary>
+	/// <summary>
+	/// Appends a time-stamped entry to the live log.
+	/// </summary>
 	/// <param name="message">Message to display or log.</param>
 	private void WriteLog(
 		string message
@@ -633,9 +730,16 @@ public partial class MainWindow : Window
 	{
 		TextLog.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
 		TextLog.ScrollToEnd();
+
+		if (IsAutostartSession)
+		{
+			AppendAutostartLog(message);
+		}
 	}
 
-	/// <summary>Minimizes the main window.</summary>
+	/// <summary>
+	/// Minimizes the main window.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private void OnMinimize(
@@ -643,7 +747,9 @@ public partial class MainWindow : Window
 		RoutedEventArgs e
 	) => WindowState = WindowState.Minimized;
 
-	/// <summary>Toggles between maximized and restored window states.</summary>
+	/// <summary>
+	/// Toggles between maximized and restored window states.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private void OnMaximize(
@@ -654,7 +760,9 @@ public partial class MainWindow : Window
 		WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 	}
 
-	/// <summary>Updates the maximize/restore icon after a window-state change.</summary>
+	/// <summary>
+	/// Updates the maximize/restore icon after a window-state change.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private void OnWindowStateChanged(
@@ -662,14 +770,18 @@ public partial class MainWindow : Window
 		EventArgs e
 	) => UpdateMaximizeIcon();
 
-	/// <summary>Displays the icon matching the current window state.</summary>
+	/// <summary>
+	/// Displays the icon matching the current window state.
+	/// </summary>
 	private void UpdateMaximizeIcon()
 	{
 		ImageMaximize.IconName = WindowState == WindowState.Maximized ? "restore" : "maximize";
 		ButtonMaximize.ToolTip = WindowState == WindowState.Maximized ? "Restore" : "Maximize";
 	}
 
-	/// <summary>Closes the main window.</summary>
+	/// <summary>
+	/// Closes the main window.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private void OnClose(
@@ -677,7 +789,9 @@ public partial class MainWindow : Window
 		RoutedEventArgs e
 	) => Close();
 
-	/// <summary>Drags the window or toggles maximization on a double-click.</summary>
+	/// <summary>
+	/// Drags the window or toggles maximization on a double-click.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private void OnTitleMouseLeftButtonDown(
@@ -695,7 +809,9 @@ public partial class MainWindow : Window
 		}
 	}
 
-	/// <summary>Prevents closing during updates and persists window settings.</summary>
+	/// <summary>
+	/// Prevents closing during updates and persists window settings.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private void OnClosing(
@@ -718,7 +834,9 @@ public partial class MainWindow : Window
 		SaveWorkspace();
 	}
 
-	/// <summary>Persisted window geometry and option values.</summary>
+	/// <summary>
+	/// Persisted window geometry and option values.
+	/// </summary>
 	/// <param name="Left">Window horizontal position.</param>
 	/// <param name="Top">Window vertical position.</param>
 	/// <param name="Width">Window width.</param>
@@ -729,6 +847,7 @@ public partial class MainWindow : Window
 	/// <param name="Design">Selected theme preference.</param>
 	/// <param name="Language">Selected interface language.</param>
 	/// <param name="LockedDocks">Identifiers of locked dock panels.</param>
+	/// <param name="TextScale">Relative interface font size.</param>
 	private sealed record SavedWindowSettings(
 		double Left,
 		double Top,
@@ -739,10 +858,13 @@ public partial class MainWindow : Window
 		bool SilentInstall,
 		string Design = "System",
 		string Language = "system",
-		string[]? LockedDocks = null
+		string[]? LockedDocks = null,
+		double TextScale = 1.0
 	);
 
-	/// <summary>Restores saved window geometry and options when the saved bounds are visible.</summary>
+	/// <summary>
+	/// Restores saved window geometry and options when the saved bounds are visible.
+	/// </summary>
 	private void RestoreSettings()
 	{
 		try
@@ -750,6 +872,7 @@ public partial class MainWindow : Window
 			if (!File.Exists(_settingsPath))
 			{
 				string legacyPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinGetUpgradeManager", "settings.json");
+
 				if (!File.Exists(legacyPath))
 				{
 					return;
@@ -770,6 +893,7 @@ public partial class MainWindow : Window
 			_design = saved.Design;
 			_language = saved.Language;
 			_lockedDocks = saved.LockedDocks ?? [];
+			_textScale = double.IsFinite(saved.TextScale) ? Math.Clamp(saved.TextScale, MIN_TEXT_SCALE, MAX_TEXT_SCALE) : 1.0;
 
 			if (
 				!double.IsFinite(saved.Left)
@@ -822,7 +946,9 @@ public partial class MainWindow : Window
 		}
 	}
 
-	/// <summary>Persists window geometry and options to the application settings file.</summary>
+	/// <summary>
+	/// Persists window geometry and options to the application settings file.
+	/// </summary>
 	private void SaveSettings()
 	{
 		try
@@ -830,9 +956,10 @@ public partial class MainWindow : Window
 			Rect bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
 			var data = new SavedWindowSettings(bounds.Left, bounds.Top, bounds.Width, bounds.Height,
 				WindowState == WindowState.Maximized, CheckIncludeUnknown.IsChecked == true,
-				CheckSilentInstall.IsChecked == true, _design, _language, _lockedDocks);
+				CheckSilentInstall.IsChecked == true, _design, _language, _lockedDocks, _textScale);
 			Directory.CreateDirectory(Path.GetDirectoryName(_settingsPath)!);
 			string temp = _settingsPath + ".tmp";
+
 			try
 			{
 				File.WriteAllText(temp, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
@@ -854,13 +981,19 @@ public partial class MainWindow : Window
 		}
 	}
 
-	/// <summary>Win32 or COM constant WmGetMinMaxInfo.</summary>
+	/// <summary>
+	/// Windows message requesting minimum and maximum window dimensions.
+	/// </summary>
 	private const int WmGetMinMaxInfo = 0x0024;
 
-	/// <summary>Win32 or COM constant MonitorDefaultToNearest.</summary>
+	/// <summary>
+	/// Monitor lookup flag selecting the nearest monitor when no intersection exists.
+	/// </summary>
 	private const uint MonitorDefaultToNearest = 0x00000002;
 
-	/// <summary>Registers the native window-message hook after the HWND is available.</summary>
+	/// <summary>
+	/// Registers the native window-message hook after the HWND is available.
+	/// </summary>
 	/// <param name="sender">Object that raised the event.</param>
 	/// <param name="e">Event arguments.</param>
 	private void OnSourceInitialized(
@@ -874,13 +1007,15 @@ public partial class MainWindow : Window
 		}
 	}
 
-	/// <summary>Constrains maximization to the current monitor work area.</summary>
+	/// <summary>
+	/// Constrains maximization to the current monitor work area.
+	/// </summary>
 	/// <param name="hwnd">Native window handle.</param>
-	/// <param name="message">Message to display or log.</param>
+	/// <param name="message">Native Windows message identifier.</param>
 	/// <param name="wParam">Native message word parameter.</param>
 	/// <param name="lParam">Native message pointer parameter.</param>
 	/// <param name="handled">Whether the native message was handled.</param>
-	/// <returns>The result of this operation.</returns>
+	/// <returns>Zero; the handled flag indicates whether the native message was processed.</returns>
 	private static IntPtr WindowMessageHook(
 		IntPtr hwnd,
 		int message,
@@ -895,6 +1030,7 @@ public partial class MainWindow : Window
 		}
 
 		IntPtr monitor = MonitorFromWindow(hwnd, MonitorDefaultToNearest);
+
 		if (monitor == IntPtr.Zero)
 		{
 			return IntPtr.Zero;
@@ -922,85 +1058,127 @@ public partial class MainWindow : Window
 		return IntPtr.Zero;
 	}
 
-	/// <summary>Native two-dimensional point in physical monitor pixels.</summary>
+	/// <summary>
+	/// Native two-dimensional point in physical monitor pixels.
+	/// </summary>
 	[StructLayout(LayoutKind.Sequential)]
 	private struct NativePoint
 	{
-		/// <summary>Native X value.</summary>
+		/// <summary>
+		/// Horizontal coordinate in physical pixels.
+		/// </summary>
 		public int X;
 
-		/// <summary>Native Y value.</summary>
+		/// <summary>
+		/// Vertical coordinate in physical pixels.
+		/// </summary>
 		public int Y;
 	}
 
-	/// <summary>Native rectangle expressed in physical monitor pixels.</summary>
+	/// <summary>
+	/// Native rectangle expressed in physical monitor pixels.
+	/// </summary>
 	[StructLayout(LayoutKind.Sequential)]
 	private struct NativeRect
 	{
-		/// <summary>Native Left value.</summary>
+		/// <summary>
+		/// Left edge of the rectangle in physical pixels.
+		/// </summary>
 		public int Left;
 
-		/// <summary>Native Top value.</summary>
+		/// <summary>
+		/// Top edge of the rectangle in physical pixels.
+		/// </summary>
 		public int Top;
 
-		/// <summary>Native Right value.</summary>
+		/// <summary>
+		/// Right edge of the rectangle in physical pixels.
+		/// </summary>
 		public int Right;
 
-		/// <summary>Native Bottom value.</summary>
+		/// <summary>
+		/// Bottom edge of the rectangle in physical pixels.
+		/// </summary>
 		public int Bottom;
 	}
 
-	/// <summary>Native monitor dimensions and usable work area.</summary>
+	/// <summary>
+	/// Native monitor dimensions and usable work area.
+	/// </summary>
 	[StructLayout(LayoutKind.Sequential)]
 	private struct MonitorInfo
 	{
-		/// <summary>Native Size value.</summary>
+		/// <summary>
+		/// Size of the native monitor information structure in bytes.
+		/// </summary>
 		public uint Size;
 
-		/// <summary>Native MonitorArea value.</summary>
+		/// <summary>
+		/// Full monitor bounds in physical pixels.
+		/// </summary>
 		public NativeRect MonitorArea;
 
-		/// <summary>Native WorkArea value.</summary>
+		/// <summary>
+		/// Usable monitor bounds excluding reserved desktop space.
+		/// </summary>
 		public NativeRect WorkArea;
 
-		/// <summary>Native Flags value.</summary>
+		/// <summary>
+		/// Native monitor flags, including primary monitor status.
+		/// </summary>
 		public uint Flags;
 	}
 
-	/// <summary>Native maximum-window size and position constraints.</summary>
+	/// <summary>
+	/// Native maximum-window size and position constraints.
+	/// </summary>
 	[StructLayout(LayoutKind.Sequential)]
 	private struct MinMaxInfo
 	{
-		/// <summary>Native Reserved value.</summary>
+		/// <summary>
+		/// Reserved native point required by the Windows structure layout.
+		/// </summary>
 		public NativePoint Reserved;
 
-		/// <summary>Native MaxSize value.</summary>
+		/// <summary>
+		/// Maximum window dimensions in physical pixels.
+		/// </summary>
 		public NativePoint MaxSize;
 
-		/// <summary>Native MaxPosition value.</summary>
+		/// <summary>
+		/// Maximum window position relative to the monitor.
+		/// </summary>
 		public NativePoint MaxPosition;
 
-		/// <summary>Native MinTrackSize value.</summary>
+		/// <summary>
+		/// Minimum tracking dimensions in physical pixels.
+		/// </summary>
 		public NativePoint MinTrackSize;
 
-		/// <summary>Native MaxTrackSize value.</summary>
+		/// <summary>
+		/// Maximum tracking dimensions in physical pixels.
+		/// </summary>
 		public NativePoint MaxTrackSize;
 	}
 
-	/// <summary>Returns the monitor nearest to the native window handle.</summary>
+	/// <summary>
+	/// Returns the monitor nearest to the native window handle.
+	/// </summary>
 	/// <param name="windowHandle">Native window handle.</param>
 	/// <param name="flags">Monitor lookup flags.</param>
-	/// <returns>The result of this operation.</returns>
+	/// <returns>Native monitor handle, or zero if none was found.</returns>
 	[DllImport("user32.dll", EntryPoint = "MonitorFromWindow", ExactSpelling = true)]
 	private static extern IntPtr MonitorFromWindow(
 		IntPtr windowHandle,
 		uint flags
 	);
 
-	/// <summary>Retrieves a monitor’s dimensions and working-area bounds.</summary>
+	/// <summary>
+	/// Retrieves a monitor’s dimensions and working-area bounds.
+	/// </summary>
 	/// <param name="monitorHandle">Native monitor handle.</param>
 	/// <param name="monitorInfo">Monitor information output structure.</param>
-	/// <returns>The result of this operation.</returns>
+	/// <returns>True when the native monitor information was retrieved.</returns>
 	[DllImport("user32.dll", EntryPoint = "GetMonitorInfoW", ExactSpelling = true, SetLastError = true)]
 	[return: MarshalAs(UnmanagedType.Bool)]
 	private static extern bool GetMonitorInfo(

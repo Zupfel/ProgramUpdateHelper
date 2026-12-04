@@ -14,6 +14,7 @@
 	Background="{DynamicResource WindowBackground}"
 	Foreground="{DynamicResource PrimaryText}"
 	FontFamily="Segoe UI"
+	FontSize="{DynamicResource TextSize12}"
 	WindowStartupLocation="CenterOwner"
 >
 	<shell:WindowChrome.WindowChrome>
@@ -64,7 +65,7 @@
 					Text="{Binding DialogTitle, RelativeSource={RelativeSource AncestorType=Window}}"
 					VerticalAlignment="Center"
 					Margin="14,0,0,0"
-					FontSize="16"
+					FontSize="{DynamicResource TextSize16}"
 					FontWeight="SemiBold"
 					Foreground="{DynamicResource DialogTitleText}"
 				/>
@@ -102,7 +103,7 @@
 					Grid.Column="0"
 					Background="{DynamicResource PanelBackground}"
 					CornerRadius="8"
-					Padding="8"
+					Padding="6"
 					VerticalAlignment="Top"
 				>
 					<local:SvgIcon
@@ -117,8 +118,8 @@
 					Text="{Binding DialogMessage, RelativeSource={RelativeSource AncestorType=Window}}"
 					TextWrapping="Wrap"
 					VerticalAlignment="Center"
-					FontSize="15"
-					LineHeight="22"
+					FontSize="{DynamicResource TextSize15}"
+					LineHeight="{DynamicResource TextSize22}"
 					Foreground="{DynamicResource PrimaryText}"
 				/>
 			</Grid>
